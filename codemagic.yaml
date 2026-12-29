@@ -19,6 +19,7 @@ workflows:
       - name: Compilar RAMOSFPS (Release, sem assinatura)
         script: |
           cd ramosfps
+          set -o pipefail
           xcodebuild \
             -project RAMOSFPS.xcodeproj \
             -scheme RAMOSFPS \
@@ -26,7 +27,13 @@ workflows:
             -sdk iphoneos \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
-            build
+            build 2>&1 | tee build.log
+          STATUS=${PIPESTATUS[0]}
+          if [ "$STATUS" -ne 0 ]; then
+            echo "=== ERROS (xcodebuild exit $STATUS) ==="
+            grep -E "error:" build.log | head -30
+            exit $STATUS
+          fi
       - name: Empacotar IPA
         script: |
           cd ramosfps
