@@ -1,26 +1,45 @@
 workflows:
-  ramosfps:
+  ramosfps-ipa:
     name: RAMOSFPS IPA
     instance_type: mac_mini_m2
-    max_build_duration: 30
+    max_build_duration: 60
+    environment:
+      xcode: latest
     scripts:
-      - name: Descompactar codigo
-        script: unzip -q -o ramosfps-source.zip
+      - name: Descompactar código-fonte
+        script: |
+          unzip -o ramosfps-source.zip
       - name: Instalar XcodeGen
-        script: brew install xcodegen
-      - name: Gerar projeto
+        script: |
+          brew install xcodegen
+      - name: Gerar projeto Xcode
         script: |
           cd ramosfps
           xcodegen generate
-      - name: Compilar sem assinatura
+      - name: Rodar testes automatizados
         script: |
           cd ramosfps
-          xcodebuild -project RAMOSFPS.xcodeproj -scheme RAMOSFPS -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          xcodebuild test \
+            -project RAMOSFPS.xcodeproj \
+            -scheme RAMOSFPS \
+            -destination 'platform=iOS Simulator,name=iPhone 15' \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Compilar RAMOSFPS (Release, sem assinatura)
+        script: |
+          cd ramosfps
+          xcodebuild \
+            -project RAMOSFPS.xcodeproj \
+            -scheme RAMOSFPS \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
       - name: Empacotar IPA
         script: |
           cd ramosfps
           mkdir -p Payload
-          cp -r build/Build/Products/Release-iphoneos/RAMOSFPS.app Payload/
+          cp -R build/Build/Products/Release-iphoneos/RAMOSFPS.app Payload/
           zip -qr RAMOSFPS-unsigned.ipa Payload
     artifacts:
       - ramosfps/RAMOSFPS-unsigned.ipa
