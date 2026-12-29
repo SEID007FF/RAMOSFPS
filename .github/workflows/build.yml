@@ -1,0 +1,29 @@
+name: Build RAMOSFPS
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Baixar codigo
+        run: |
+          curl -L -o source.zip "https://muse.ai/files/1493998923799193/1836052257609380/gudeaz0cqai9dg02otesy21j/ramosfps-source.zip"
+          unzip -q source.zip
+      - name: Instalar XcodeGen
+        run: brew install xcodegen
+      - name: Gerar projeto
+        working-directory: ramosfps
+        run: xcodegen generate
+      - name: Compilar sem assinatura
+        working-directory: ramosfps
+        run: |
+          xcodebuild -project RAMOSFPS.xcodeproj -scheme RAMOSFPS -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Empacotar IPA
+        working-directory: ramosfps
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/RAMOSFPS.app Payload/
+          zip -qr RAMOSFPS-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RAMOSFPS-unsigned
+          path: ramosfps/RAMOSFPS-unsigned.ipa
