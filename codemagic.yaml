@@ -9,17 +9,14 @@ workflows:
       - name: Descompactar código-fonte
         script: |
           unzip -o ramosfps-source.zip
-
       - name: Instalar XcodeGen
         script: |
           brew install xcodegen
-
       - name: Gerar projeto Xcode
         script: |
           cd ramosfps
           xcodegen generate
-
-      - name: Compilar RAMOSFPS
+      - name: Compilar RAMOSFPS (Release, sem assinatura)
         script: |
           cd ramosfps
           set +e
@@ -32,22 +29,16 @@ workflows:
             CODE_SIGNING_ALLOWED=NO \
             build 2>&1 | tee build.log
           STATUS=${PIPESTATUS[0]}
-          set -e
           if [ "$STATUS" -ne 0 ]; then
             echo "=== ERROS (xcodebuild exit $STATUS) ==="
-            grep -iE "error:|failed" build.log | head -30 || true
-            exit "$STATUS"
+            grep -iE "error|failed" build.log | head -30
+            exit $STATUS
           fi
-
       - name: Empacotar IPA
         script: |
           cd ramosfps
-          set -e
-          rm -rf Payload
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/RAMOSFPS.app Payload/
           zip -qr RAMOSFPS-unsigned.ipa Payload
-
     artifacts:
       - ramosfps/RAMOSFPS-unsigned.ipa
-      - ramosfps/build.log
